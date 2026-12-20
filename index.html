@@ -27,8 +27,6 @@
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
-  <symbol id="i-sound" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></g></symbol>
-  <symbol id="i-mute" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor"/><path d="m16 9 6 6M22 9l-6 6"/></g></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></g></symbol>
 </svg>
 
@@ -88,20 +86,21 @@
   </section>
 
   <section class="actions" aria-label="Log push-ups">
-    <button class="btn volt big" type="button" id="start-set">Start a set</button>
-    <div class="quick" role="group" aria-label="Add a set">
-      <button class="chip" type="button" data-add="5">+5</button>
-      <button class="chip" type="button" data-add="10">+10</button>
-      <button class="chip" type="button" data-add="15">+15</button>
-      <button class="chip" type="button" data-add="20">+20</button>
-      <button class="chip" type="button" id="other-open" aria-expanded="false" aria-controls="other-row">Other</button>
-    </div>
-    <form class="other" id="other-row" hidden novalidate>
-      <button class="icon-btn round" type="button" id="other-minus" aria-label="One less"><svg class="ico"><use href="#i-minus"/></svg></button>
-      <label class="sr" for="other-n">How many</label>
-      <input id="other-n" type="number" inputmode="numeric" min="1" max="500" value="12">
-      <button class="icon-btn round" type="button" id="other-plus" aria-label="One more"><svg class="ico"><use href="#i-plus"/></svg></button>
-      <button class="btn volt" type="submit" id="other-add">Add</button>
+    <form class="log" id="log-form" novalidate>
+      <label class="log-label" for="log-n">How many did you do?</label>
+      <div class="stepper">
+        <button class="step-btn" type="button" id="log-minus" aria-label="One less"><svg class="ico"><use href="#i-minus"/></svg></button>
+        <input id="log-n" type="number" inputmode="numeric" min="1" max="500" value="10" enterkeyhint="done">
+        <button class="step-btn" type="button" id="log-plus" aria-label="One more"><svg class="ico"><use href="#i-plus"/></svg></button>
+      </div>
+      <div class="quick" role="group" aria-label="Pick a number">
+        <button class="chip" type="button" data-pick="5">5</button>
+        <button class="chip" type="button" data-pick="10">10</button>
+        <button class="chip" type="button" data-pick="15">15</button>
+        <button class="chip" type="button" data-pick="20">20</button>
+        <button class="chip" type="button" data-pick="25">25</button>
+      </div>
+      <button class="btn volt big" type="submit" id="log-add">Add 10</button>
     </form>
     <div class="sets-row">
       <p class="sets" id="sets"></p>
@@ -133,30 +132,6 @@
   <footer class="sync" id="sync" role="status"></footer>
 </main>
 
-<!-- Count mode -->
-<div class="counter" id="counter" hidden>
-  <div class="counter-top">
-    <button class="icon-btn dark" type="button" id="count-close" aria-label="Close without saving"><svg class="ico"><use href="#i-x"/></svg></button>
-    <button class="icon-btn dark" type="button" id="count-sound" aria-label="Sound on" aria-pressed="true"><svg class="ico"><use href="#i-sound"/></svg></button>
-  </div>
-  <div class="tap" id="tap" tabindex="-1" aria-live="polite">
-    <span class="ring" id="ring"></span>
-    <span class="tap-n" id="tap-n">0</span>
-    <span class="tap-hint" id="tap-hint">Phone on the floor under your chest. Touch it at the bottom of every rep.</span>
-  </div>
-  <div class="counter-bottom">
-    <div class="discard" id="discard" hidden>
-      <p id="discard-text">Throw away these reps?</p>
-      <button class="btn dark-ghost" type="button" id="discard-no">Keep counting</button>
-      <button class="btn dark" type="button" id="discard-yes">Throw away</button>
-    </div>
-    <div class="count-controls" id="count-controls">
-      <button class="icon-btn dark round" type="button" id="count-minus" aria-label="Take one off"><svg class="ico"><use href="#i-minus"/></svg></button>
-      <button class="btn dark big" type="button" id="count-save">Save set</button>
-    </div>
-  </div>
-</div>
-
 <!-- Celebration -->
 <div class="party" id="party" hidden>
   <div class="party-inner">
@@ -172,7 +147,7 @@
       <h2 id="settings-h">Settings</h2>
       <button class="icon-btn" value="close" aria-label="Close settings"><svg class="ico"><use href="#i-x"/></svg></button>
     </div>
-    <label class="switch-row"><span>Sound while counting</span><input type="checkbox" id="set-sound"></label>
+    <label class="switch-row"><span>Sound on wins</span><input type="checkbox" id="set-sound"></label>
     <div class="set-row">
       <p class="set-label">GitHub key</p>
       <p class="set-value" id="key-state"></p>

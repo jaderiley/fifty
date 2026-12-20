@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   const L = window.FiftyLogic;
-  const VERSION = "1.0.0";
+  const VERSION = "1.1.0";
   const REPO = "jaderiley/Obsidian_Neural_Network";
   const BRANCH = "main";
   const NOTE = "Areas/Health & Fitness.md";
@@ -24,7 +24,7 @@
     if (text !== undefined) n.textContent = text;
     return n;
   }
-  function fmt(n) { return Number(n).toLocaleString("en-ZA").replace(/ /g, " "); }
+  function fmt(n) { return Number(n).toLocaleString("en-ZA").replace(/[\u00a0\u202f]/g, " "); }
   function ago(ms) {
     const s = Math.round((Date.now() - ms) / 1000);
     if (s < 45) return "just now";
@@ -213,6 +213,7 @@
     const d = now();
     S.ops.push({ id: newId(), op: "add", day: L.ymd(d), n, at: L.hm(d) });
     saveState();
+    store.set("lastN", n);
     const after = currentStats();
     render({ popFrom: before.today });
     const wins = L.wins(before, after);
@@ -530,78 +531,28 @@
     o.start(a.currentTime + start);
     o.stop(a.currentTime + start + dur + 0.02);
   }
-  function tick(n) {
-    if (n % 10 === 0) { tone(988, 0, .12, .35); tone(1319, .08, .16, .3); }
-    else tone(740, 0, .07, .28);
-  }
   function chime(big) {
     const notes = big ? [523, 659, 784, 1047] : [587, 784, 988];
     notes.forEach((f, i) => tone(f, i * .09, .28, .25));
   }
 
-  // ---------- count mode ----------
-  const C = { n: 0, last: 0, base: 0, lock: null, open: false, armedAt: 0 };
-  async function wake(on) {
-    try {
-      if (on && "wakeLock" in navigator && !C.lock) {
-        C.lock = await navigator.wakeLock.request("screen");
-        C.lock.addEventListener("release", () => { C.lock = null; });
-      } else if (!on && C.lock) {
-        await C.lock.release();
-        C.lock = null;
-      }
-    } catch (e) { C.lock = null; }
+  // ---------- the log box ----------
+  function logValue() {
+    const v = Math.round(Number($("log-n").value));
+    return v >= 1 && v <= 500 ? v : 0;
   }
-  function openCounter() {
-    C.n = 0; C.base = currentStats().today; C.open = true; C.armedAt = Date.now() + 350;
-    $("toast").classList.remove("show");
-    $("counter").hidden = false;
-    $("discard").hidden = true;
-    $("count-controls").hidden = false;
-    paintCounter();
-    setSoundButton();
-    ac();
-    wake(true);
-    document.body.style.overflow = "hidden";
-    $("tap").focus({ preventScroll: true });
+  function setLog(v) {
+    v = Math.max(1, Math.min(500, Math.round(v) || 1));
+    $("log-n").value = v;
+    paintLog();
   }
-  function closeCounter() {
-    C.open = false;
-    $("counter").hidden = true;
-    document.body.style.overflow = "";
-    wake(false);
-  }
-  function paintCounter() {
-    $("tap-n").textContent = String(C.n);
-    const hint = $("tap-hint");
-    const total = C.base + C.n;
-    hint.classList.remove("big");
-    if (C.n === 0) hint.textContent = "Phone on the floor under your chest. Touch it at the bottom of every rep.";
-    else if (total === L.MIN && C.base < L.MIN) { hint.textContent = "Minimum hit!"; hint.classList.add("big"); }
-    else if (total === L.GOAL && C.base < L.GOAL) { hint.textContent = "That's fifty!"; hint.classList.add("big"); }
-    else hint.textContent = `Today with this set: ${total}`;
-    $("count-save").textContent = C.n ? `Save ${C.n}` : "Save set";
-    $("count-save").disabled = C.n === 0;
-    $("count-minus").disabled = C.n === 0;
-  }
-  function rep() {
-    const t = Date.now();
-    if (t < C.armedAt || t - C.last < 320) return; // chest contact can touch twice
-    C.last = t;
-    C.n++;
-    if (S.sound) tick(C.n);
-    paintCounter();
-    const n = $("tap-n"), ring = $("ring");
-    n.classList.remove("bump"); ring.classList.remove("go");
-    void n.offsetWidth;
-    n.classList.add("bump"); ring.classList.add("go");
-    if (!$("discard").hidden) { $("discard").hidden = true; $("count-controls").hidden = false; }
+  function paintLog() {
+    const v = logValue();
+    $("log-add").textContent = v ? `Add ${v}` : "Add";
+    $("log-add").disabled = !v;
+    document.querySelectorAll("[data-pick]").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.pick) === v)));
   }
   function setSoundButton() {
-    const b = $("count-sound");
-    b.setAttribute("aria-pressed", S.sound ? "true" : "false");
-    b.setAttribute("aria-label", S.sound ? "Sound on" : "Sound off");
-    b.querySelector("use").setAttribute("href", S.sound ? "#i-sound" : "#i-mute");
     $("set-sound").checked = !!S.sound;
   }
 
@@ -688,59 +639,21 @@
     });
     $("found-go").addEventListener("click", showApp);
 
-    $("start-set").addEventListener("click", openCounter);
-    document.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => addSet(Number(b.dataset.add))));
-    $("other-open").addEventListener("click", () => {
-      const row = $("other-row");
-      row.hidden = !row.hidden;
-      $("other-open").setAttribute("aria-expanded", String(!row.hidden));
-      if (!row.hidden) { const i = $("other-n"); i.focus({ preventScroll: true }); i.select(); }
-    });
-    const otherVal = () => Math.max(1, Math.min(500, Math.round(Number($("other-n").value) || 0)));
-    $("other-minus").addEventListener("click", () => { $("other-n").value = Math.max(1, otherVal() - 1); });
-    $("other-plus").addEventListener("click", () => { $("other-n").value = Math.min(500, otherVal() + 1); });
-    $("other-row").addEventListener("submit", e => {
+    // the log box
+    setLog(store.get("lastN", 10));
+    $("log-n").addEventListener("input", paintLog);
+    $("log-n").addEventListener("focus", () => $("log-n").select());
+    $("log-minus").addEventListener("click", () => setLog((logValue() || 1) - 1));
+    $("log-plus").addEventListener("click", () => setLog((logValue() || 0) + 1));
+    document.querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => setLog(Number(b.dataset.pick))));
+    $("log-form").addEventListener("submit", e => {
       e.preventDefault();
-      const v = Math.round(Number($("other-n").value));
-      if (!(v >= 1 && v <= 500)) { toast("Pick a number from 1 to 500"); return; }
+      const v = logValue();
+      if (!v) { toast("Type a number from 1 to 500"); $("log-n").focus(); return; }
+      $("log-n").blur();
       addSet(v);
-      $("other-row").hidden = true;
-      $("other-open").setAttribute("aria-expanded", "false");
-      $("other-n").blur();
     });
     $("undo").addEventListener("click", undoLast);
-
-    // count mode
-    const tapZone = $("counter");
-    tapZone.addEventListener("pointerdown", e => {
-      if (e.target.closest("button")) return;
-      if (!$("discard").hidden) return;
-      e.preventDefault();
-      rep();
-    });
-    $("count-minus").addEventListener("click", () => { if (C.n > 0) { C.n--; paintCounter(); } });
-    $("count-save").addEventListener("click", () => {
-      const n = C.n;
-      if (!n) return;
-      closeCounter();
-      addSet(n);
-    });
-    $("count-close").addEventListener("click", () => {
-      if (C.n === 0) { closeCounter(); return; }
-      $("discard-text").textContent = `Throw away these ${C.n}?`;
-      $("discard").hidden = false;
-      $("count-controls").hidden = true;
-    });
-    $("discard-no").addEventListener("click", () => { $("discard").hidden = true; $("count-controls").hidden = false; });
-    $("discard-yes").addEventListener("click", closeCounter);
-    $("count-sound").addEventListener("click", () => { S.sound = !S.sound; store.set("sound", S.sound); setSoundButton(); });
-    document.addEventListener("keydown", e => {
-      if (!C.open) return;
-      if (e.key === " " || e.key === "Enter") {
-        if (document.activeElement && document.activeElement.closest("button") && e.key === "Enter") return;
-        e.preventDefault(); rep();
-      } else if (e.key === "Escape") { $("count-close").click(); }
-    });
 
     $("party").addEventListener("click", closeParty);
 
@@ -755,7 +668,6 @@
     // keep fresh
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState !== "visible") return;
-      if (C.open) wake(true);
       if (!$("app").hidden) { render(); if (S.key) sync(); }
     });
     window.addEventListener("online", () => { if (S.key) sync(); });
@@ -765,7 +677,7 @@
       else renderSync();
     }, 30000);
     setInterval(() => {
-      if (document.visibilityState === "visible" && S.key && !$("app").hidden && !C.open) sync();
+      if (document.visibilityState === "visible" && S.key && !$("app").hidden) sync();
     }, 120000);
   }
 
@@ -786,7 +698,7 @@
       let reloaded = false;
       const hadController = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (!hadController || reloaded || C.open || !$("setup").hidden) return;
+        if (!hadController || reloaded || !$("setup").hidden || document.activeElement === $("log-n")) return;
         reloaded = true;
         location.reload();
       });

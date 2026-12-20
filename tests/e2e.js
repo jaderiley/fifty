@@ -81,6 +81,7 @@ async function until(page, fn, what, ms = 6000) {
   }
 }
 const text = (page, sel) => page.locator(sel).innerText();
+async function logSet(page, n) { await page.fill("#log-n", String(n)); await page.click("#log-add"); }
 let checks = 0;
 const ok = (c, m) => { assert.ok(c, m); checks++; };
 const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); checks++; };
@@ -162,41 +163,40 @@ async function shot(page, name, full) {
     await shot(page, "03-home", true);
 
     // ===== 3. quick add goes into the note =====
-    await page.click('[data-add="5"]');
+    await logSet(page, 5);
     eq(await text(page, "#today-n"), "27", "27 at once (before the network)");
     await until(page, () => window.__fifty.state.ops.length === 0, "sync after +5");
     ok(gh.text.includes("- 2026-12-20: 27 (16 at 09:58, 6 at 22:38, 5 at 21:00), past the 20 minimum"), "note line after +5:\n" + gh.text);
     ok(gh.text.startsWith("---\ntype: area"), "rest of the note untouched");
     ok(gh.puts[0].message.startsWith("health: push-ups +5 from Fifty"), "commit message");
 
-    // ===== 4. count mode =====
-    await page.click("#start-set");
-    await page.waitForSelector("#counter:not([hidden])");
-    await sleep(400);
-    await shot(page, "04-count-empty");
-    for (let i = 0; i < 12; i++) { await page.mouse.click(195, 420); await sleep(340); }
-    eq(await text(page, "#tap-n"), "12", "12 counted");
-    // a double touch inside 320 ms counts once
-    await page.mouse.click(195, 420); await page.mouse.click(195, 420);
-    eq(await text(page, "#tap-n"), "13", "double touch = 1 rep");
-    await page.click("#count-minus");
-    eq(await text(page, "#tap-n"), "12", "minus");
-    eq(await text(page, "#tap-hint"), "Today with this set: 39", "hint");
-    await shot(page, "05-count-12");
-    // closing with reps asks first
-    await page.click("#count-close");
-    ok(await page.locator("#discard").isVisible(), "discard asks");
-    eq(await text(page, "#discard-text"), "Throw away these 12?", "discard text");
-    await page.click("#discard-no");
-    eq(await text(page, "#tap-n"), "12", "kept");
-    await page.click("#count-save");
-    await page.waitForSelector("#counter", { state: "hidden" });
-    eq(await text(page, "#today-n"), "39", "39 after the set");
-    await until(page, () => window.__fifty.state.ops.length === 0, "sync after count");
-    ok(gh.text.includes("- 2026-12-20: 39 (16 at 09:58, 6 at 22:38, 5 at 21:00, 12 at 21:0"), "count set in note");
+    // ===== 4. the number box =====
+    eq(await page.inputValue("#log-n"), "5", "box remembers the last set size");
+    eq(await text(page, "#log-add"), "Add 5", "button says what it adds");
+    await page.click('[data-pick="10"]');
+    eq(await page.inputValue("#log-n"), "10", "pick sets the number");
+    eq(await page.getAttribute('[data-pick="10"]', "aria-pressed"), "true", "picked chip marked");
+    await page.click("#log-plus"); await page.click("#log-plus");
+    eq(await text(page, "#log-add"), "Add 12", "plus twice");
+    await page.click("#log-minus");
+    eq(await page.inputValue("#log-n"), "11", "minus");
+    await page.fill("#log-n", "");
+    ok(await page.locator("#log-add").isDisabled(), "empty box can't add");
+    await page.fill("#log-n", "12");
+    await page.press("#log-n", "Enter");
+    eq(await text(page, "#today-n"), "39", "39 after typing 12 and Enter");
+    await until(page, () => window.__fifty.state.ops.length === 0, "sync after 12");
+    ok(gh.text.includes("- 2026-12-20: 39 (16 at 09:58, 6 at 22:38, 5 at 21:00, 12 at 21:0"), "typed set in note");
+    await page.fill("#log-n", "0");
+    ok(await page.locator("#log-add").isDisabled(), "0 can't be added");
+    await page.press("#log-n", "Enter");
+    eq(await text(page, "#today-n"), "39", "Enter on 0 logs nothing");
+    await page.fill("#log-n", "9999");
+    ok(await page.locator("#log-add").isDisabled(), "over 500 can't add");
+    await shot(page, "05-log-box");
 
     // ===== 5. crossing fifty celebrates =====
-    await page.click('[data-add="15"]');
+    await logSet(page, 15);
     await page.waitForSelector("#party:not([hidden])");
     eq(await text(page, "#party-big"), "Fifty.", "fifty party");
     ok((await text(page, "#party-small")).startsWith("54 today."), "party small: " + await text(page, "#party-small"));
@@ -218,7 +218,7 @@ async function shot(page, name, full) {
     // undo before it is sent: the set never reaches GitHub
     const putsBefore = gh.puts.length;
     gh.mode = "offline";
-    await page.click('[data-add="10"]');
+    await logSet(page, 10);
     await page.click("#undo");
     gh.mode = "ok";
     await until(page, () => window.__fifty.state.ops.length === 0, "queue empty");
@@ -228,7 +228,7 @@ async function shot(page, name, full) {
 
     // ===== 7. no signal: the set waits on the phone, then sends =====
     gh.mode = "offline";
-    await page.click('[data-add="5"]');
+    await logSet(page, 5);
     await until(page, () => document.getElementById("sync").textContent.includes("No connection"), "offline footer");
     eq(await text(page, "#today-n"), "44", "counts while offline");
     ok((await text(page, "#sync")).includes("1 set will send"), "waiting count");
@@ -243,7 +243,7 @@ async function shot(page, name, full) {
 
     // ===== 8. someone else edits the note at the same moment (409) =====
     gh.editBeforeNextPut = t => t.replace("- 2026-12-19: 36", "- 2026-12-19: 37");
-    await page.click('[data-add="5"]');
+    await logSet(page, 5);
     await until(page, () => window.__fifty.state.ops.length === 0, "sync after conflict");
     ok(gh.text.includes("- 2026-12-19: 37") && gh.text.includes("- 2026-12-20: 49 ("), "both edits kept after 409");
     eq(gh.text.match(/5 at 21:0\d/g).length >= 1, true, "set present once");
@@ -257,7 +257,7 @@ async function shot(page, name, full) {
 
     // ===== 9. key problems are spelled out and nothing is lost =====
     gh.mode = "403put";
-    await page.click('[data-add="5"]');
+    await logSet(page, 5);
     await until(page, () => document.getElementById("sync").textContent.includes("can read but not save"), "readonly message");
     ok((await text(page, "#sync")).includes("1 set waiting"), "set kept");
     gh.mode = "401";
@@ -278,13 +278,9 @@ async function shot(page, name, full) {
     eq(await page.evaluate(() => window.__fifty.state.sound), false, "sound off");
     await page.keyboard.press("Escape");
     ok(!(await page.locator("#settings").isVisible()), "settings close");
-    // "Other" number
-    await page.click("#other-open");
-    await page.fill("#other-n", "7");
-    await page.click("#other-plus");
-    await page.click("#other-add");
-    eq(await text(page, "#today-n"), "62", "other +8");
-    await until(page, () => window.__fifty.state.ops.length === 0, "sync other");
+    await logSet(page, 8);
+    eq(await text(page, "#today-n"), "62", "+8");
+    await until(page, () => window.__fifty.state.ops.length === 0, "sync 8");
     ok(gh.text.includes(", 8 at 21:"), "8 in note");
     ok(page.errors.length === 0, "no page errors:\n" + page.errors.join("\n"));
     await ctx.close();
@@ -299,7 +295,7 @@ async function shot(page, name, full) {
     eq(await text(page, "#status"), "Nothing yet today. Start with 5.", "day 1 status");
     ok(await page.locator("#rec-h").isHidden(), "no wall of zero records on day one");
     await shot(page, "11-local-empty", true);
-    await page.click('[data-add="20"]');
+    await logSet(page, 20);
     await page.waitForSelector("#party:not([hidden])");
     eq(await text(page, "#party-big"), "20 in one set", "first set of 20: the milestone leads");
     eq(await text(page, "#party-small"), "New best. Minimum done too, 20 today.", "and the minimum is mentioned");
@@ -324,13 +320,12 @@ async function shot(page, name, full) {
     await shot(page, "12-install");
     await page.click('[data-go="key"]');
     await page.waitForSelector('[data-step="key"]:not([hidden])');
-    // touch counting on a phone
+    // typing a set on a phone
     await page.fill("#key-input", KEY); await page.click("#key-save");
     await page.click("#found-go");
-    await page.tap("#start-set");
-    await sleep(400);
-    for (let i = 0; i < 3; i++) { await page.touchscreen.tap(187, 400); await sleep(340); }
-    eq(await text(page, "#tap-n"), "3", "touch counting");
+    await page.tap('[data-pick="15"]');
+    await page.tap("#log-add");
+    eq(await text(page, "#today-n"), "37", "phone tap adds 15");
     ok(page.errors.length === 0, "no page errors (iphone):\n" + page.errors.join("\n"));
     await ctx.close();
 
@@ -362,9 +357,8 @@ async function shot(page, name, full) {
       const clipped = await page.evaluate(() => [...document.querySelectorAll(".chip,.btn,.count-n,.status")].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map(e => e.id || e.className));
       eq(clipped, [], `nothing clipped at ${w}px`);
       await shot(page, `20-width-${w}`, true);
-      await page.click("#start-set");
-      await sleep(300);
-      await shot(page, `21-count-${w}`);
+      await page.focus("#log-n");
+      await shot(page, `21-box-${w}`);
       ok(page.errors.length === 0, "no page errors at " + w);
       await ctx.close();
     }
