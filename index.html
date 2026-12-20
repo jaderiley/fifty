@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1630C9">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fifty">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Fifty</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preload" href="fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 2.5c.6 3.2 2.4 4.9 4.1 6.6C17.9 10.9 19.5 12.8 19.5 15.6 19.5 19.4 16.2 22 12 22s-7.5-2.6-7.5-6.4c0-2.4 1.2-4.2 2.8-5.6.2 1.7 1 2.9 2.3 3.6C9.2 9.6 10.4 5.6 12 2.5Z" fill="currentColor"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></g></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></g></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor"/><path d="m16 9 6 6M22 9l-6 6"/></g></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></g></symbol>
+</svg>
+
+<!-- Setup: shown until a key is saved or skipped -->
+<section id="setup" class="setup" hidden>
+  <div class="setup-step" data-step="install" hidden>
+    <p class="mark">Fifty</p>
+    <h1>Put it on your home screen first.</h1>
+    <ol class="steps">
+      <li>Tap <span class="inline-ico"><svg><use href="#i-share"/></svg></span> Share at the bottom of Safari.</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+      <li>Open Fifty from the new icon.</li>
+    </ol>
+    <p class="fine">The home screen app keeps its own data, so set it up from there.</p>
+    <button class="btn ghost" type="button" data-go="key">Use it in Safari instead</button>
+  </div>
+
+  <div class="setup-step" data-step="key" hidden>
+    <p class="mark">Fifty</p>
+    <h1>Connect your notes.</h1>
+    <p class="lede">Every set goes straight into your push-up log in the vault. That needs a GitHub key that can only touch your notes.</p>
+    <ol class="steps">
+      <li><a class="link" id="make-key" href="#" target="_blank" rel="noopener">Make the key on GitHub</a>. Under Repository access pick <b>Only select repositories</b>, then <b>Obsidian_Neural_Network</b>. Contents must say <b>Read and write</b>. Tap Generate and copy it.</li>
+      <li>Paste it here.</li>
+    </ol>
+    <form id="key-form" class="key-form" novalidate>
+      <label class="sr" for="key-input">GitHub key</label>
+      <input id="key-input" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+      <button class="btn volt" id="key-save" type="submit">Connect</button>
+      <p class="form-msg" id="key-msg" role="alert"></p>
+    </form>
+    <button class="btn ghost" type="button" id="skip-key">Do it later, start counting now</button>
+  </div>
+
+  <div class="setup-step" data-step="found" hidden>
+    <p class="mark">Fifty</p>
+    <h1 id="found-title">Found your log.</h1>
+    <p class="lede" id="found-text"></p>
+    <button class="btn volt big" type="button" id="found-go">Let's go</button>
+  </div>
+</section>
+
+<!-- Main screen -->
+<main id="app" class="app" hidden>
+  <header class="top">
+    <span class="wordmark">Fifty</span>
+    <span class="streak" id="streak" hidden><svg class="ico"><use href="#i-flame"/></svg><b id="streak-n">0</b><span id="streak-word">day streak</span></span>
+    <button class="icon-btn" type="button" id="open-settings" aria-label="Settings"><svg class="ico"><use href="#i-gear"/></svg></button>
+  </header>
+
+  <section class="hero" aria-labelledby="today-label">
+    <h2 class="sr" id="today-label">Today</h2>
+    <p class="count"><span id="today-n" class="count-n">0</span><span class="count-of">/ 50</span></p>
+    <p class="status" id="status"></p>
+    <p class="nudge" id="nudge"></p>
+    <div class="wall" id="wall" role="img" aria-label=""></div>
+  </section>
+
+  <section class="actions" aria-label="Log push-ups">
+    <button class="btn volt big" type="button" id="start-set">Start a set</button>
+    <div class="quick" role="group" aria-label="Add a set">
+      <button class="chip" type="button" data-add="5">+5</button>
+      <button class="chip" type="button" data-add="10">+10</button>
+      <button class="chip" type="button" data-add="15">+15</button>
+      <button class="chip" type="button" data-add="20">+20</button>
+      <button class="chip" type="button" id="other-open" aria-expanded="false" aria-controls="other-row">Other</button>
+    </div>
+    <form class="other" id="other-row" hidden novalidate>
+      <button class="icon-btn round" type="button" id="other-minus" aria-label="One less"><svg class="ico"><use href="#i-minus"/></svg></button>
+      <label class="sr" for="other-n">How many</label>
+      <input id="other-n" type="number" inputmode="numeric" min="1" max="500" value="12">
+      <button class="icon-btn round" type="button" id="other-plus" aria-label="One more"><svg class="ico"><use href="#i-plus"/></svg></button>
+      <button class="btn volt" type="submit" id="other-add">Add</button>
+    </form>
+    <div class="sets-row">
+      <p class="sets" id="sets"></p>
+      <button class="text-btn" type="button" id="undo" hidden><svg class="ico"><use href="#i-undo"/></svg><span id="undo-label">Undo</span></button>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="week-h">
+    <h2 id="week-h">This week</h2>
+    <div class="week" id="week"></div>
+  </section>
+
+  <section class="block" aria-labelledby="next-h">
+    <h2 id="next-h">Next up</h2>
+    <ul class="next" id="next"></ul>
+  </section>
+
+  <section class="block" aria-labelledby="grid-h">
+    <h2 id="grid-h">Last 12 weeks</h2>
+    <div class="grid" id="grid" role="img" aria-label=""></div>
+    <p class="legend"><span class="sw sw-0"></span>none <span class="sw sw-1"></span>under 20 <span class="sw sw-2"></span>20 or more <span class="sw sw-3"></span>fifty</p>
+  </section>
+
+  <section class="block" aria-labelledby="rec-h">
+    <h2 id="rec-h">Records</h2>
+    <dl class="records" id="records"></dl>
+  </section>
+
+  <footer class="sync" id="sync" role="status"></footer>
+</main>
+
+<!-- Count mode -->
+<div class="counter" id="counter" hidden>
+  <div class="counter-top">
+    <button class="icon-btn dark" type="button" id="count-close" aria-label="Close without saving"><svg class="ico"><use href="#i-x"/></svg></button>
+    <button class="icon-btn dark" type="button" id="count-sound" aria-label="Sound on" aria-pressed="true"><svg class="ico"><use href="#i-sound"/></svg></button>
+  </div>
+  <div class="tap" id="tap" tabindex="-1" aria-live="polite">
+    <span class="ring" id="ring"></span>
+    <span class="tap-n" id="tap-n">0</span>
+    <span class="tap-hint" id="tap-hint">Phone on the floor under your chest. Touch it at the bottom of every rep.</span>
+  </div>
+  <div class="counter-bottom">
+    <div class="discard" id="discard" hidden>
+      <p id="discard-text">Throw away these reps?</p>
+      <button class="btn dark-ghost" type="button" id="discard-no">Keep counting</button>
+      <button class="btn dark" type="button" id="discard-yes">Throw away</button>
+    </div>
+    <div class="count-controls" id="count-controls">
+      <button class="icon-btn dark round" type="button" id="count-minus" aria-label="Take one off"><svg class="ico"><use href="#i-minus"/></svg></button>
+      <button class="btn dark big" type="button" id="count-save">Save set</button>
+    </div>
+  </div>
+</div>
+
+<!-- Celebration -->
+<div class="party" id="party" hidden>
+  <div class="party-inner">
+    <p class="party-big" id="party-big"></p>
+    <p class="party-small" id="party-small"></p>
+  </div>
+</div>
+
+<!-- Settings -->
+<dialog class="sheet" id="settings" aria-labelledby="settings-h">
+  <form method="dialog" class="sheet-in">
+    <div class="sheet-head">
+      <h2 id="settings-h">Settings</h2>
+      <button class="icon-btn" value="close" aria-label="Close settings"><svg class="ico"><use href="#i-x"/></svg></button>
+    </div>
+    <label class="switch-row"><span>Sound while counting</span><input type="checkbox" id="set-sound"></label>
+    <div class="set-row">
+      <p class="set-label">GitHub key</p>
+      <p class="set-value" id="key-state"></p>
+      <button class="btn ghost" type="button" id="change-key">Change key</button>
+    </div>
+    <div class="set-row">
+      <p class="set-label">Your log</p>
+      <p class="set-value" id="log-state"></p>
+      <button class="btn ghost" type="button" id="sync-now">Refresh now</button>
+      <a class="link" id="open-log" href="https://github.com/jaderiley/Obsidian_Neural_Network/blob/main/Areas/Health%20%26%20Fitness.md" target="_blank" rel="noopener">Open the note on GitHub</a>
+    </div>
+    <p class="fine" id="version"></p>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/logic.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
