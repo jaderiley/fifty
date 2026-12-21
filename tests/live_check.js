@@ -4,7 +4,8 @@ const { chromium } = require("playwright");
 const EXE = "C:/Users/jadea/AppData/Local/ms-playwright/chromium-1243/chrome-win64/chrome.exe";
 const BASE = "https://jaderiley.github.io/fifty/";
 const KEY = "github_pat_TESTONLY_" + "x".repeat(40);
-const NOTE = "### Push-up log\n- 2026-12-20: 22 (16 at 09:58, 6 at 22:38), past the 20 minimum\n";
+const D = new Date(), DAY = [D.getFullYear(), D.getMonth() + 1, D.getDate()].map(x => String(x).padStart(2, "0")).join("-");
+const NOTE = "### Push-up log\n- " + DAY + ": 22 (16 at 09:58, 6 at 22:38), past the 20 minimum\n";
 (async () => {
   const b = await chromium.launch({ executablePath: EXE });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
@@ -29,7 +30,10 @@ const NOTE = "### Push-up log\n- 2026-12-20: 22 (16 at 09:58, 6 at 22:38), past 
   for (let i = 0; i < 50 && !text.includes("32 ("); i++) await p.waitForTimeout(100);
   await p.waitForTimeout(600);
   await p.screenshot({ path: "tests/shots/live-home.png" });
+  const grid = await p.evaluate(() => [...document.querySelectorAll("#grid .g-l")].map(e => e.textContent).join(""));
+  console.log("day letters:", grid);
+  if (grid !== "MTWTFSS") errs.push("grid day letters missing");
   console.log(JSON.stringify({ fonts, sw, manifest: man, wroteLine: text.split("\n")[1], httpErrors: bad, consoleErrors: errs }, null, 1));
   await b.close();
-  if (bad.length || errs.length || !sw || fonts.length < 3 || !text.includes("- 2026-12-20: 32 (")) process.exit(1);
+  if (bad.length || errs.length || !sw || fonts.length < 3 || !text.includes(`- ${DAY}: 32 (`)) process.exit(1);
 })();
