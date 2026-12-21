@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   const L = window.FiftyLogic;
-  const VERSION = "1.2.0";
+  const VERSION = "1.3.0";
   const REPO = "jaderiley/Obsidian_Neural_Network";
   const BRANCH = "main";
   const NOTE = "Areas/Health & Fitness.md";
@@ -374,8 +374,11 @@
     for (const m of items) {
       const li = el("li");
       li.appendChild(el("span", "nm", m.name));
-      const unit = m.kind === "streak" ? (m.left === 1 ? "day" : "days") : "to go";
-      li.appendChild(el("span", "lf", m.kind === "streak" ? `${m.left} ${unit}` : `${fmt(m.left)} ${unit}`));
+      // only the all-time total counts down; set and day goals are measured from the best so far
+      const left = m.kind === "total" ? `${fmt(m.left)} to go`
+        : m.kind === "streak" ? `${m.left} ${m.left === 1 ? "day" : "days"}`
+        : m.have ? `best ${m.have} of ${m.at}` : `0 of ${m.at}`;
+      li.appendChild(el("span", "lf", left));
       const bar = el("span", "bar");
       const fill = el("i");
       bar.appendChild(fill);

@@ -159,7 +159,7 @@ async function shot(page, name, full) {
     ok((await text(page, "#sync")).startsWith("In your notes."), "synced footer");
     const rec = await text(page, "#records");
     ok(rec.includes("All time") && rec.includes("58") && rec.includes("Best set") && rec.includes("32"), "records");
-    ok((await text(page, "#next")).includes("40 in one set") && (await text(page, "#next")).includes("8 to go"), "next up: " + await text(page, "#next"));
+    ok((await text(page, "#next")).includes("40 in one set") && (await text(page, "#next")).includes("best 32 of 40") && (await text(page, "#next")).includes("best 36 of 50"), "next up: " + await text(page, "#next"));
     await shot(page, "03-home", true);
 
     // ===== 3. quick add goes into the note =====
