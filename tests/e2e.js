@@ -356,6 +356,13 @@ async function shot(page, name, full) {
       ok(!over, `no sideways scroll at ${w}px`);
       const clipped = await page.evaluate(() => [...document.querySelectorAll(".chip,.btn,.count-n,.status")].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map(e => e.id || e.className));
       eq(clipped, [], `nothing clipped at ${w}px`);
+      const g = await page.evaluate(() => {
+        const at = e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; };
+        const ls = [...document.querySelectorAll("#grid .g-l")], cs = [...document.querySelectorAll("#grid .g")];
+        return { letters: ls.map(e => e.textContent).join(""), cells: cs.length, rows: new Set(cs.map(e => at(e)[1])).size,
+          aligned: cs.every((e, i) => at(e)[0] === at(ls[i % 7])[0]), today: cs.findIndex(e => e.classList.contains("today")) };
+      });
+      eq(g, { letters: "MTWTFSS", cells: 84, rows: 12, aligned: true, today: 83 }, `12 week rows under day letters at ${w}px`);
       await shot(page, `20-width-${w}`, true);
       await page.focus("#log-n");
       await shot(page, `21-box-${w}`);

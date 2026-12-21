@@ -203,7 +203,7 @@
     return out;
   }
 
-  // weeks x 7 grid, Monday first, the last column is this week
+  // weeks x 7 grid, Monday first, the last entry is this week
   function grid(log, today, weeks) {
     const dow = (today.getDay() + 6) % 7; // Monday = 0
     const start = shift(today, -dow - 7 * (weeks - 1));

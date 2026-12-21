@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   const L = window.FiftyLogic;
-  const VERSION = "1.1.0";
+  const VERSION = "1.2.0";
   const REPO = "jaderiley/Obsidian_Neural_Network";
   const BRANCH = "main";
   const NOTE = "Areas/Health & Fitness.md";
@@ -389,9 +389,11 @@
     const box = $("grid");
     box.textContent = "";
     let active = 0;
-    for (const col of L.grid(log, d, 12)) {
-      const c = el("div", "gcol");
-      for (const x of col) {
+    // one row per week, Monday to Sunday, this week at the bottom
+    const weeks = L.grid(log, d, 12);
+    weeks[weeks.length - 1].forEach((x, i) => box.appendChild(el("span", x.isToday ? "g-l today" : "g-l", "MTWTFSS"[i])));
+    for (const week of weeks) {
+      for (const x of week) {
         const g = el("span", "g");
         if (x.future) g.classList.add("future");
         else if (x.n >= L.GOAL) g.classList.add("l3");
@@ -399,9 +401,8 @@
         else if (x.n > 0) g.classList.add("l1");
         if (x.isToday) g.classList.add("today");
         if (x.n >= L.MIN) active++;
-        c.appendChild(g);
+        box.appendChild(g);
       }
-      box.appendChild(c);
     }
     box.setAttribute("aria-label", `Last 12 weeks: ${active} days at 20 or more.`);
   }
