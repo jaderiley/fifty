@@ -220,6 +220,15 @@
     return cols;
   }
 
+  // Shade 0 to 4 for each day against his own other active days (quartiles), not a fixed target.
+  // Returns a function so the cut-offs are worked out once per draw.
+  function shader(counts) {
+    const s = counts.filter(n => n > 0).sort((a, b) => a - b);
+    const cut = q => s[Math.floor(s.length * q)];
+    const [q1, q2, q3] = [cut(0.25), cut(0.5), cut(0.75)];
+    return n => n <= 0 ? 0 : n >= q3 ? 4 : n >= q2 ? 3 : n >= q1 ? 2 : 1;
+  }
+
   // ---------- milestones ----------
 
   const MILESTONES = [
@@ -280,7 +289,7 @@
   const api = {
     MIN, GOAL, HEADING, EMPTY_NOTE, MILESTONES,
     parseLog, addToLog, removeSet, applyOps, queueUndo, hasLog,
-    ymd, hm, shift, fromYmd, stats, week, grid, achieved, nextUp, wins, status, streakAt,
+    ymd, hm, shift, fromYmd, stats, week, grid, shader, achieved, nextUp, wins, status, streakAt,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.FiftyLogic = api;

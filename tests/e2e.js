@@ -363,6 +363,7 @@ async function shot(page, name, full) {
           aligned: cs.every((e, i) => at(e)[0] === at(ls[i % 7])[0]), today: cs.findIndex(e => e.classList.contains("today")) };
       });
       eq(g, { letters: "MTWTFSS", cells: 84, rows: 12, aligned: true, today: 83 }, `12 week rows under day letters at ${w}px`);
+      eq(await page.evaluate(() => [...document.querySelectorAll("#grid .g")].slice(-2).map(e => e.className)), ["g l4", "g l2 today"], `36 shades brighter than 22 at ${w}px`);
       await shot(page, `20-width-${w}`, true);
       await page.focus("#log-n");
       await shot(page, `21-box-${w}`);

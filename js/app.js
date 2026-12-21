@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   const L = window.FiftyLogic;
-  const VERSION = "1.3.0";
+  const VERSION = "1.4.0";
   const REPO = "jaderiley/Obsidian_Neural_Network";
   const BRANCH = "main";
   const NOTE = "Areas/Health & Fitness.md";
@@ -395,19 +395,19 @@
     // one row per week, Monday to Sunday, this week at the bottom
     const weeks = L.grid(log, d, 12);
     weeks[weeks.length - 1].forEach((x, i) => box.appendChild(el("span", x.isToday ? "g-l today" : "g-l", "MTWTFSS"[i])));
+    const shade = L.shader(weeks.flat().map(x => x.n));
     for (const week of weeks) {
       for (const x of week) {
         const g = el("span", "g");
         if (x.future) g.classList.add("future");
-        else if (x.n >= L.GOAL) g.classList.add("l3");
-        else if (x.n >= L.MIN) g.classList.add("l2");
-        else if (x.n > 0) g.classList.add("l1");
+        else if (x.n > 0) g.classList.add("l" + shade(x.n));
+        if (x.n >= L.GOAL) g.classList.add("fifty");
         if (x.isToday) g.classList.add("today");
         if (x.n >= L.MIN) active++;
         box.appendChild(g);
       }
     }
-    box.setAttribute("aria-label", `Last 12 weeks: ${active} days at 20 or more.`);
+    box.setAttribute("aria-label", `Last 12 weeks: ${active} days at 20 or more. Brighter means more than your other days.`);
   }
 
   function renderRecords(st) {

@@ -107,6 +107,13 @@ eq([g.length, g[11].length, g[11][6].day, g[11][6].isToday, g[11][5].n], [12, 7,
 const g2 = L.grid({}, new Date(2026, 11, 16, 12), 2);
 eq([g2[1][0].day, g2[1][2].isToday, g2[1][3].future, g2[1][2].future], ["2026-12-14", true, true, false], "grid future days");
 
+// shades compare a day with his other days
+const sh = ns => ns.map(L.shader(ns));
+eq(sh([0, 36, 22, 20]), [0, 4, 3, 2], "first three days");
+eq(sh([20, 25, 30, 35, 40, 45, 50, 55]), [1, 1, 2, 2, 3, 3, 4, 4], "even spread");
+eq(sh([50, 50, 50, 50, 20]), [4, 4, 4, 4, 1], "one weak day stands out");
+eq([sh([5]), sh([0, 0])], [[4], [0, 0]], "one day, no days");
+
 // milestones and wins
 const before = L.stats(L.parseLog(sample), now);
 const after = L.stats(L.parseLog(L.addToLog(sample, "2026-12-20", 28, "23:30")), now);

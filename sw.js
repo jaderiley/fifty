@@ -1,6 +1,6 @@
 // Fifty service worker: keeps the app itself working with no signal.
 // Bump VERSION on every change, or phones keep the old copy.
-const VERSION = "fifty-1.3.0";
+const VERSION = "fifty-1.4.0";
 const SHELL = [
   "./",
   "index.html",

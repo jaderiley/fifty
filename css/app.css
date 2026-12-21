@@ -164,15 +164,18 @@ a { color: inherit; }
 .g-l { text-align: center; font-size: 13px; line-height: 1; color: var(--mist); padding-bottom: 3px; }
 .g-l.today { color: var(--ink); font-weight: 600; }
 .g { height: 26px; border-radius: 5px; background: var(--faint); }
-.g.l1 { background: #9C8F5A; }
-.g.l2 { background: var(--volt-2); }
-.g.l3 { background: var(--volt); box-shadow: inset 0 0 0 2px #fff; }
+.g.l1, .sw-1 { background: #857C73; }
+.g.l2, .sw-2 { background: #AE9A62; }
+.g.l3, .sw-3 { background: #D7B955; }
+.g.l4, .sw-4 { background: var(--volt); }
+.g.fifty, .sw-50 { box-shadow: inset 0 0 0 2px #fff; }
 .g.future { background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
 .g.today { outline: 2px solid var(--ink); outline-offset: 1px; }
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 12px 0 0; font-size: 13px; color: var(--mist); }
 .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-left: 4px; }
 .sw:first-child { margin-left: 0; }
-.sw-0 { background: var(--faint); } .sw-1 { background: #9C8F5A; } .sw-2 { background: var(--volt-2); } .sw-3 { background: var(--volt); box-shadow: inset 0 0 0 2px #fff; }
+.sw-0 { background: var(--faint); }
+.sw-50 { background: var(--volt); margin-left: 16px; }
 
 .records { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 16px; margin: 0; }
 .records div { border-top: 2px solid var(--line); padding-top: 10px; }
