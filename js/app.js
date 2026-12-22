@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   const L = window.FiftyLogic;
-  const VERSION = "1.4.0";
+  const VERSION = "1.5.0";
   const REPO = "jaderiley/Obsidian_Neural_Network";
   const BRANCH = "main";
   const NOTE = "Areas/Health & Fitness.md";
@@ -255,6 +255,8 @@
     renderSets(st);
     renderWeek(log, d);
     renderNext(st);
+    renderLatest(st);
+    if (!$("badges").hidden) renderBadges(st);
     renderGrid(log, d);
     renderRecords(st);
     renderSync();
@@ -370,15 +372,11 @@
     const ul = $("next");
     ul.textContent = "";
     const items = L.nextUp(st).slice(0, 3);
-    if (!items.length) { ul.appendChild(el("li", "all", "Every milestone done. Respect.")); return; }
+    if (!items.length) { ul.appendChild(el("li", "all", "Every achievement done. Respect.")); return; }
     for (const m of items) {
       const li = el("li");
-      li.appendChild(el("span", "nm", m.name));
-      // only the all-time total counts down; set and day goals are measured from the best so far
-      const left = m.kind === "total" ? `${fmt(m.left)} to go`
-        : m.kind === "streak" ? `${m.left} ${m.left === 1 ? "day" : "days"}`
-        : m.have ? `best ${m.have} of ${m.at}` : `0 of ${m.at}`;
-      li.appendChild(el("span", "lf", left));
+      li.appendChild(el("span", "nm", m.what));
+      li.appendChild(el("span", "lf", m.text));
       const bar = el("span", "bar");
       const fill = el("i");
       bar.appendChild(fill);
@@ -387,6 +385,95 @@
       requestAnimationFrame(() => { fill.style.width = `${Math.round(m.share * 100)}%`; });
     }
   }
+
+  // ---------- achievements ----------
+  const SHAPE = Object.fromEntries(L.GROUPS.map(g => [g.id, g.shape]));
+  // the medal itself: metal rim, face, and on a locked one a fill that rises as he gets closer
+  function medal(a, p) {
+    const m = el("span", `medal s-${SHAPE[a.group]} ${p.done ? "t" + a.tier : "locked"}`);
+    const face = el("span", "face");
+    if (!p.done && p.share > 0) {
+      const fill = el("i", "fill");
+      fill.style.height = `${Math.max(6, Math.round(p.share * 100))}%`;
+      face.appendChild(fill);
+    }
+    face.appendChild(el("b", "n" + a.label.length, a.label));
+    m.appendChild(face);
+    return m;
+  }
+  function badgeButton(a, st) {
+    const p = L.progress(a, st);
+    const b = el("button", "bdg" + (p.done ? "" : " off"));
+    b.type = "button";
+    b.dataset.id = a.id;
+    b.appendChild(medal(a, p));
+    b.appendChild(el("span", "bdg-n", a.name));
+    b.setAttribute("aria-label", `${a.name}: ${a.what}. ${p.done ? "Earned " + niceDay(p.day) : "Locked, " + L.progressText(a, st)}`);
+    b.addEventListener("click", () => openBadge(a));
+    return b;
+  }
+  function renderLatest(st) {
+    const got = L.latest(st);
+    $("ach-all").textContent = `${got.length} of ${L.ACHIEVEMENTS.length}, see all`;
+    const box = $("ach-latest");
+    box.textContent = "";
+    // nothing earned yet: show the first few to go for
+    const show = got.length ? got : L.nextUp(st);
+    show.slice(0, 4).forEach(a => box.appendChild(badgeButton(a, st)));
+  }
+  let showing = "all";
+  function renderBadges(st) {
+    const all = L.ACHIEVEMENTS, got = Object.keys(st.earned).length, r = L.rank(got);
+    $("tally-n").textContent = got;
+    $("tally-of").textContent = `/ ${all.length}`;
+    $("tally-rank").textContent = `Rank: ${r.name}`;
+    $("tally-fill").style.width = `${100 * got / all.length}%`;
+    $("tally-next").textContent = r.next ? `${r.left} more to reach ${r.next}.` : "Nothing left to earn.";
+    document.querySelectorAll("[data-show]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.show === showing)));
+    const list = $("badge-list");
+    list.textContent = "";
+    for (const g of L.GROUPS) {
+      const mine = all.filter(a => a.group === g.id);
+      const done = mine.filter(a => a.id in st.earned);
+      const rows = showing === "all" ? mine : showing === "earned" ? done : mine.filter(a => !(a.id in st.earned));
+      if (!rows.length) continue;
+      const sec = el("section", "block");
+      const head = el("div", "block-head");
+      head.appendChild(el("h2", "", g.name));
+      head.appendChild(el("span", "tag", `${done.length} of ${mine.length}`));
+      sec.appendChild(head);
+      const grid = el("div", "badges");
+      rows.forEach(a => grid.appendChild(badgeButton(a, st)));
+      sec.appendChild(grid);
+      list.appendChild(sec);
+    }
+    if (!list.children.length) list.appendChild(el("p", "nudge", showing === "earned" ? "None yet. One push-up gets you the first." : "Nothing left to earn."));
+  }
+  function openBadge(a) {
+    const st = currentStats(), p = L.progress(a, st);
+    const big = $("badge-big");
+    big.textContent = "";
+    big.appendChild(medal(a, p));
+    big.classList.toggle("shine", p.done);
+    $("badge-tier").textContent = p.done ? L.TIERS[a.tier] : `${L.TIERS[a.tier]}, locked`;
+    $("badge-name").textContent = a.name;
+    $("badge-what").textContent = a.what;
+    $("badge-bar").hidden = p.done || a.at === 1;
+    $("badge-fill").style.width = `${Math.round(p.share * 100)}%`;
+    $("badge-state").textContent = p.done ? `Earned ${niceDay(p.day)}` : L.progressText(a, st);
+    $("badge").showModal();
+  }
+  // a page of its own in the history, so the phone's back swipe closes it
+  let homeScroll = 0;
+  function showBadges(on) {
+    if (on === !$("badges").hidden) return;
+    if (on) homeScroll = window.scrollY;
+    $("app").hidden = on;
+    $("badges").hidden = !on;
+    render();
+    window.scrollTo(0, on ? 0 : homeScroll);
+  }
+  function openBadges() { history.pushState({ badges: true }, ""); showBadges(true); }
 
   function renderGrid(log, d) {
     const box = $("grid");
@@ -476,11 +563,19 @@
     else if (top.kind === "min") { big = "Minimum done."; small = `${st.today} today. ${L.GOAL - st.today} more makes fifty.`; }
     else {
       big = top.name;
-      const minToo = wins.some(w => w.kind === "min");
-      small = minToo ? `New best. Minimum done too, ${st.today} today.` : `New best. ${st.today} today.`;
+      small = L.ACHIEVEMENTS.find(a => a.id === top.id).what + ".";
+      if (wins.some(w => w.kind === "min")) small += ` Minimum done too, ${st.today} today.`;
     }
-    const more = wins.slice(1).filter(w => w.kind === "milestone").map(w => w.name);
-    if (more.length) small += ` Also: ${more.join(", ")}.`;
+    const fresh = wins.filter(w => w.kind === "badge").map(w => L.ACHIEVEMENTS.find(a => a.id === w.id));
+    const row = $("party-badges");
+    row.textContent = "";
+    fresh.slice(0, 4).forEach((a, i) => {
+      const m = medal(a, { done: true });
+      m.style.animationDelay = `${.25 + i * .12}s`;
+      row.appendChild(m);
+    });
+    if (fresh.length > 4) row.appendChild(el("span", "party-more", `+${fresh.length - 4}`));
+    $("party-big").classList.toggle("long", big.length > 14);
     $("party-big").textContent = big;
     $("party-small").textContent = small;
     party.querySelectorAll(".brick").forEach(b => b.remove());
@@ -503,7 +598,7 @@
     party.hidden = false;
     if (S.sound) chime(top.kind === "goal");
     clearTimeout(partyTimer);
-    partyTimer = setTimeout(closeParty, 3200);
+    partyTimer = setTimeout(closeParty, fresh.length ? 4500 : 3200);
   }
   function closeParty() {
     clearTimeout(partyTimer);
@@ -579,6 +674,7 @@
   }
   function showSetup(step) {
     $("app").hidden = true;
+    $("badges").hidden = true;
     $("setup").hidden = false;
     document.querySelectorAll(".setup-step").forEach(s => { s.hidden = s.dataset.step !== step; });
     if (step === "key") {
@@ -661,6 +757,17 @@
 
     $("party").addEventListener("click", closeParty);
 
+    // achievements
+    document.querySelectorAll("[data-badges]").forEach(b => b.addEventListener("click", openBadges));
+    $("badges-back").addEventListener("click", () => history.back());
+    window.addEventListener("popstate", e => {
+      if (!$("setup").hidden) return;
+      if ($("badge").open) $("badge").close();
+      showBadges(!!(e.state && e.state.badges));
+    });
+    document.querySelectorAll("[data-show]").forEach(b => b.addEventListener("click", () => { showing = b.dataset.show; renderBadges(currentStats()); }));
+    $("badge").addEventListener("click", e => { if (e.target === $("badge")) $("badge").close(); });
+
     // settings
     $("open-settings").addEventListener("click", () => { renderSync(); setSoundButton(); $("settings").showModal(); });
     $("set-sound").addEventListener("change", e => { S.sound = e.target.checked; store.set("sound", S.sound); setSoundButton(); });
@@ -672,20 +779,21 @@
     // keep fresh
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState !== "visible") return;
-      if (!$("app").hidden) { render(); if (S.key) sync(); }
+      if ($("setup").hidden) { render(); if (S.key) sync(); }
     });
     window.addEventListener("online", () => { if (S.key) sync(); });
     setInterval(() => {
-      if (document.visibilityState !== "visible" || $("app").hidden) return;
+      if (document.visibilityState !== "visible" || !$("setup").hidden) return;
       if (L.ymd(now()) !== lastDay) render();
       else renderSync();
     }, 30000);
     setInterval(() => {
-      if (document.visibilityState === "visible" && S.key && !$("app").hidden) sync();
+      if (document.visibilityState === "visible" && S.key && $("setup").hidden) sync();
     }, 120000);
   }
 
   function start() {
+    history.replaceState(null, "");
     wire();
     setSoundButton();
     if (S.setup === "done" || S.key) {

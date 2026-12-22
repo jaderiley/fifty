@@ -27,6 +27,8 @@
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0V4ZM7 6H3.5v1.5A3.5 3.5 0 0 0 7 11M17 6h3.5v1.5A3.5 3.5 0 0 1 17 11M12 15v4M8 20h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></g></symbol>
 </svg>
 
@@ -74,6 +76,7 @@
   <header class="top">
     <span class="wordmark">Fifty</span>
     <span class="streak" id="streak" hidden><svg class="ico"><use href="#i-flame"/></svg><b id="streak-n">0</b><span id="streak-word">day streak</span></span>
+    <button class="icon-btn" type="button" id="open-badges" data-badges aria-label="Achievements"><svg class="ico"><use href="#i-cup"/></svg></button>
     <button class="icon-btn" type="button" id="open-settings" aria-label="Settings"><svg class="ico"><use href="#i-gear"/></svg></button>
   </header>
 
@@ -118,6 +121,11 @@
     <ul class="next" id="next"></ul>
   </section>
 
+  <section class="block" aria-labelledby="ach-h">
+    <div class="block-head"><h2 id="ach-h">Achievements</h2><button class="text-btn" type="button" data-badges id="ach-all">See all</button></div>
+    <div class="badges" id="ach-latest"></div>
+  </section>
+
   <section class="block" aria-labelledby="grid-h">
     <h2 id="grid-h">Last 12 weeks</h2>
     <div class="grid" id="grid" role="img" aria-label=""></div>
@@ -132,11 +140,45 @@
   <footer class="sync" id="sync" role="status"></footer>
 </main>
 
+<!-- Achievements -->
+<main id="badges" class="app" hidden>
+  <header class="top bar-top">
+    <button class="icon-btn" type="button" id="badges-back" aria-label="Back"><svg class="ico"><use href="#i-back"/></svg></button>
+    <h1 class="bar-title">Achievements</h1>
+  </header>
+  <section class="tally" aria-label="Your progress">
+    <p class="count"><span class="count-n" id="tally-n">0</span><span class="count-of" id="tally-of"></span></p>
+    <p class="status" id="tally-rank"></p>
+    <div class="tally-bar" aria-hidden="true"><i id="tally-fill"></i></div>
+    <p class="nudge" id="tally-next"></p>
+  </section>
+  <div class="filters" role="group" aria-label="Show">
+    <button class="chip" type="button" data-show="all" aria-pressed="true">All</button>
+    <button class="chip" type="button" data-show="earned" aria-pressed="false">Earned</button>
+    <button class="chip" type="button" data-show="locked" aria-pressed="false">Locked</button>
+  </div>
+  <div id="badge-list"></div>
+</main>
+
+<!-- One achievement -->
+<dialog class="sheet" id="badge" aria-labelledby="badge-name">
+  <form method="dialog" class="sheet-in badge-in">
+    <button class="icon-btn badge-x" value="close" aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button>
+    <div class="badge-big" id="badge-big"></div>
+    <p class="badge-tier" id="badge-tier"></p>
+    <h2 id="badge-name"></h2>
+    <p class="badge-what" id="badge-what"></p>
+    <div class="tally-bar" id="badge-bar" aria-hidden="true"><i id="badge-fill"></i></div>
+    <p class="badge-state" id="badge-state"></p>
+  </form>
+</dialog>
+
 <!-- Celebration -->
 <div class="party" id="party" hidden>
   <div class="party-inner">
     <p class="party-big" id="party-big"></p>
     <p class="party-small" id="party-small"></p>
+    <div class="party-badges" id="party-badges"></div>
   </div>
 </div>
 
@@ -165,6 +207,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="js/achievements.js"></script>
 <script src="js/logic.js"></script>
 <script src="js/app.js"></script>
 </body>

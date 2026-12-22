@@ -23,7 +23,7 @@ linked:
 - Goal: 20 a day minimum, 50 a day is the target ([[Goals]]).
 
 ### Push-up log
-- 2026-12-19: 36 (32 at 11:00, 4 more late evening), first day, past the 20 minimum
+- 2026-12-19: 36 (20 at 11:00, 12 at 11:00, 4 more late evening), first day, past the 20 minimum
 - 2026-12-20: 22 (16 at 09:58, 6 at 22:38), past the 20 minimum
 `;
 
@@ -158,8 +158,9 @@ async function shot(page, name, full) {
     ok((await text(page, "#sets")).includes("16 at 09:58, 6 at 22:38"), "sets line");
     ok((await text(page, "#sync")).startsWith("In your notes."), "synced footer");
     const rec = await text(page, "#records");
-    ok(rec.includes("All time") && rec.includes("58") && rec.includes("Best set") && rec.includes("32"), "records");
-    ok((await text(page, "#next")).includes("40 in one set") && (await text(page, "#next")).includes("best 32 of 40") && (await text(page, "#next")).includes("best 36 of 50"), "next up: " + await text(page, "#next"));
+    ok(rec.includes("All time") && rec.includes("58") && rec.includes("Best set") && rec.includes("20"), "records");
+    eq(await page.locator("#next li").count(), 3, "three next up");
+    eq(await page.locator("#ach-latest .bdg").count(), 4, "four latest badges");
     await shot(page, "03-home", true);
 
     // ===== 3. quick add goes into the note =====
@@ -269,6 +270,36 @@ async function shot(page, name, full) {
     await until(page, () => window.__fifty.state.ops.length === 0, "sent after key fixed");
     ok(gh.text.includes("- 2026-12-20: 54 ("), "54 in note");
 
+    // ===== 9b. the achievements page =====
+    const total = await page.evaluate(() => FiftyLogic.ACHIEVEMENTS.length);
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await page.click("#ach-all");
+    ok(await page.locator("#app").isHidden() && await page.locator("#badges").isVisible(), "badges page open");
+    eq(await page.locator("#badge-list .bdg").count(), total, "every badge listed");
+    const got = Number(await text(page, "#tally-n"));
+    eq(await page.locator("#badge-list .bdg:not(.off)").count(), got, "count matches the lit ones");
+    ok(got > 20 && await page.locator('#badge-list .bdg.off[data-id="set-25"]').count() === 1 && await page.locator('#badge-list .bdg:not(.off)[data-id="day-50"]').count() === 1, "50 day lit, 25 set grey");
+    await page.click('[data-show="locked"]');
+    eq(await page.locator("#badge-list .bdg").count(), total - got, "locked filter");
+    await page.click('[data-show="earned"]');
+    eq(await page.locator("#badge-list .bdg").count(), got, "earned filter");
+    await page.click('#badge-list [data-id="set-20"]');
+    eq(await text(page, "#badge-name"), "Minimum in one", "sheet name");
+    eq(await text(page, "#badge-state"), "Earned yesterday", "sheet date");
+    await sleep(1400);
+    await shot(page, "09b-badge-earned");
+    await page.click(".badge-x");
+    await page.click('[data-show="all"]');
+    await page.click('#badge-list [data-id="set-25"]');
+    eq(await text(page, "#badge-state"), "best 20 of 25", "locked sheet shows progress");
+    await sleep(400);
+    await shot(page, "09c-badge-locked");
+    await page.goBack();
+    ok(await page.locator("#app").isVisible() && !(await page.locator("#badge").isVisible()), "back closes the page and the sheet");
+    ok(await page.evaluate(() => window.scrollY) > 200, "home scroll kept");
+    await page.click("#open-badges"); await page.click("#badges-back");
+    await page.waitForSelector("#app:not([hidden])");
+
     // ===== 10. settings =====
     await page.click("#open-settings");
     ok(await page.locator("#settings").isVisible(), "settings open");
@@ -297,8 +328,10 @@ async function shot(page, name, full) {
     await shot(page, "11-local-empty", true);
     await logSet(page, 20);
     await page.waitForSelector("#party:not([hidden])");
-    eq(await text(page, "#party-big"), "20 in one set", "first set of 20: the milestone leads");
-    eq(await text(page, "#party-small"), "New best. Minimum done too, 20 today.", "and the minimum is mentioned");
+    eq(await text(page, "#party-big"), "Minimum in one", "first set of 20: the badge leads");
+    ok(await page.locator("#party-badges .medal").count() === 4, "badges shown on the party");
+    await sleep(900); await shot(page, "11b-party-badges");
+    eq(await text(page, "#party-small"), "20 in one set. Minimum done too, 20 today.", "and the minimum is mentioned");
     await page.click("#party");
     ok((await text(page, "#sync")).includes("1 set saved on this phone"), "local footer");
     await page.click("#open-settings");
@@ -367,6 +400,11 @@ async function shot(page, name, full) {
       await shot(page, `20-width-${w}`, true);
       await page.focus("#log-n");
       await shot(page, `21-box-${w}`);
+      await page.click("#open-badges");
+      ok(!await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), `badges: no sideways scroll at ${w}px`);
+      eq(await page.evaluate(() => [...document.querySelectorAll("#badges .medal b, #badges .bdg-n")].filter(e => e.scrollWidth > e.parentElement.clientWidth + 1).map(e => e.textContent)), [], `badge text fits at ${w}px`);
+      await shot(page, `22-badges-${w}`);
+      await shot(page, `23-badges-full-${w}`, true);
       ok(page.errors.length === 0, "no page errors at " + w);
       await ctx.close();
     }

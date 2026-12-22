@@ -8,6 +8,7 @@
 (function (root) {
   "use strict";
 
+  const A = typeof module !== "undefined" && module.exports ? require("./achievements.js") : root.FiftyAchievements;
   const MIN = 20;
   const GOAL = 50;
   const HEADING = "### Push-up log";
@@ -158,10 +159,11 @@
 
   function totalOn(log, day) { return log[day] ? log[day].total : 0; }
 
-  function streakAt(log, today) {
-    let k = totalOn(log, ymd(today)) >= MIN ? 0 : -1;
+  function streakAt(log, today, min) {
+    min = min || MIN;
+    let k = totalOn(log, ymd(today)) >= min ? 0 : -1;
     let s = 0;
-    while (totalOn(log, ymd(shift(today, k))) >= MIN) { s++; k--; }
+    while (totalOn(log, ymd(shift(today, k))) >= min) { s++; k--; }
     return s;
   }
 
@@ -182,7 +184,11 @@
       if (d.total >= GOAL) daysAtGoal++;
     }
     const t = ymd(today);
+    const r = replay(log);
     return {
+      earned: r.earned, // { id: day it was earned }
+      have: r.have,     // { metric: best or count so far }
+      now: { streak: streakAt(log, today), fiftyStreak: streakAt(log, today, GOAL) },
       today: totalOn(log, t),
       todaySets: log[t] ? log[t].sets.slice() : [],
       yesterday: totalOn(log, ymd(shift(today, -1))),
@@ -229,51 +235,175 @@
     return n => n <= 0 ? 0 : n >= q3 ? 4 : n >= q2 ? 3 : n >= q1 ? 2 : 1;
   }
 
-  // ---------- milestones ----------
+  // ---------- achievements ----------
 
-  const MILESTONES = [
-    ...[100, 250, 500, 1000, 2500, 5000, 10000].map(x => ({ id: "total-" + x, kind: "total", at: x, name: `${x.toLocaleString("en-US")} push-ups all time` })),
-    ...[3, 7, 14, 30, 50, 100].map(x => ({ id: "streak-" + x, kind: "streak", at: x, name: `${x}-day streak` })),
-    ...[10, 15, 20, 25, 30, 40, 50].map(x => ({ id: "set-" + x, kind: "set", at: x, name: `${x} in one set` })),
-    ...[50, 75, 100].map(x => ({ id: "day-" + x, kind: "day", at: x, name: x === GOAL ? "First fifty day" : `${x} in one day` })),
-  ];
+  function minutes(at) { const [h, m] = at.split(":").map(Number); return h * 60 + m; }
 
-  function valueFor(kind, st, current) {
-    if (kind === "total") return st.total;
-    if (kind === "streak") return current ? st.streak : st.longestStreak;
-    if (kind === "set") return st.bestSet ? st.bestSet.n : 0;
-    return st.bestDay ? st.bestDay.n : 0;
+  // longest run of neighbouring sets where each pair passes the test
+  function runOf(sets, test) {
+    let best = sets.length ? 1 : 0, run = best;
+    for (let i = 1; i < sets.length; i++) {
+      run = test(sets[i - 1].n, sets[i].n) ? run + 1 : 1;
+      best = Math.max(best, run);
+    }
+    return best;
   }
 
-  function achieved(st) {
-    return MILESTONES.filter(m => valueFor(m.kind, st, false) >= m.at).map(m => m.id);
+  // Walks the whole log day by day. Numbers only ever go up, so a badge can't be lost by
+  // doing more; it goes only when the log itself is corrected or a set is undone.
+  function replay(log) {
+    const have = {}, earned = {};
+    const top = (k, v) => { if (v > (have[k] || 0)) have[k] = v; };
+    const inc = k => { have[k] = (have[k] || 0) + 1; };
+    const days = Object.keys(log).filter(d => log[d].total > 0).sort();
+    let open = A.ALL.slice();
+    let prev = null, prevMin = null, prevFifty = null, runMin = 0, runFifty = 0, rising = 0, bestDay = 0, bestSet = 0;
+    const weeks = {}, months = {}, seenMonths = new Set();
+
+    for (const day of days) {
+      const { total: n, sets } = log[day];
+      const d = fromYmd(day), yesterday = ymd(shift(d, -1)), md = day.slice(5), dow = d.getDay();
+      const yn = totalOn(log, yesterday);
+
+      have.total = (have.total || 0) + n;
+      top("day", n);
+      if (bestDay && n > bestDay) inc("dayRecords");
+      bestDay = Math.max(bestDay, n);
+
+      const wk = ymd(shift(d, -((dow + 6) % 7))), mo = day.slice(0, 7);
+      weeks[wk] = (weeks[wk] || 0) + n; top("week", weeks[wk]);
+      months[mo] = (months[mo] || 0) + n; top("month", months[mo]);
+
+      rising = prev === yesterday && n > yn ? rising + 1 : 1;
+      top("rising", rising);
+      if (yn >= 10 && n >= 2 * yn) top("double", 1);
+      if (yn >= 10 && n >= 3 * yn) top("triple", 1);
+
+      if (n >= MIN) {
+        inc("daysMin");
+        runMin = prevMin === yesterday ? runMin + 1 : 1;
+        top("streak", runMin);
+        if (prev) {
+          const off = Math.round((d - fromYmd(prev)) / 864e5) - 1;
+          if (off >= 3) top("comeback3", 1);
+          if (off >= 7) top("comeback7", 1);
+        }
+        if (dow === 1) inc("mondays");
+        if (dow === 0 && runMin >= 2) inc("weekends");
+        if (dow === 0 && runMin >= 7) inc("perfectWeeks");
+        if (shift(d, 1).getDate() === 1 && runMin >= d.getDate()) inc("perfectMonths");
+        seenMonths.add(day.slice(5, 7));
+        top("months", seenMonths.size);
+        top("d" + md, 1);
+        if (dow === 5 && d.getDate() === 13) top("friday13", 1);
+        if (md === days[0].slice(5) && day > days[0]) top("birthday1", 1);
+        prevMin = day;
+      }
+      if (md === "07-18" && n >= 67) top("mandela", 1);
+      if (n >= GOAL) {
+        inc("fifties");
+        runFifty = prevFifty === yesterday ? runFifty + 1 : 1;
+        top("fiftyStreak", runFifty);
+        prevFifty = day;
+      }
+
+      // sets
+      have.setsTotal = (have.setsTotal || 0) + sets.length;
+      top("setsDay", sets.length);
+      top("tens", sets.filter(s => s.n >= 10).length);
+      top("twenties", sets.filter(s => s.n >= 20).length);
+      const up = runOf(sets, (a, b) => b > a), down = runOf(sets, (a, b) => b < a);
+      for (const k of [3, 5]) {
+        if (up >= k) top("ladder" + k, 1);
+        if (down >= k) top("drop" + k, 1);
+      }
+      if (runOf(sets, (a, b) => a === b && a >= 10) >= 3) top("same3", 1);
+      // reps written as free text have no time, so they count first
+      let sum = n - sets.reduce((a, s) => a + s.n, 0), by8 = 0, byNoon = 0;
+      let before8 = false, morning = false, afternoon = false, evening = false;
+      sets.forEach((s, i) => {
+        const m = minutes(s.at);
+        top("set", s.n);
+        if (bestSet && s.n > bestSet) inc("setRecords");
+        bestSet = Math.max(bestSet, s.n);
+        sum += s.n;
+        top("hit" + sum, 1);
+        if (i < 2 && sum >= GOAL) top("twoAndDone", 1);
+        if (i && Math.abs(m - minutes(sets[i - 1].at)) <= 5) top("backToBack", 1);
+        if (m < 240) top("midnight", 1);
+        else {
+          if (m < 480) { top("before8", 1); before8 = true; }
+          if (m < 420) top("before7", 1);
+          if (m < 360) top("before6", 1);
+          if (m < 300) top("before5", 1);
+        }
+        if (m >= 720 && m < 840) top("lunch", 1);
+        if (m >= 1320) top("after22", 1);
+        if (m >= 1380) top("after23", 1);
+        if (m < 480) by8 += s.n;
+        if (m < 720) { byNoon += s.n; morning = true; } else if (m < 1020) afternoon = true; else evening = true;
+      });
+      if (before8) inc("earlyDays");
+      if (by8 >= MIN) top("minBy8", 1);
+      if (by8 >= GOAL) top("fiftyBy8", 1);
+      if (byNoon >= GOAL) top("fiftyByNoon", 1);
+      if (morning && afternoon && evening) top("allDay", 1);
+
+      prev = day;
+      open = open.filter(a => { if ((have[a.metric] || 0) < a.at) return true; earned[a.id] = day; return false; });
+    }
+    return { earned, have };
+  }
+
+  // how far along one is. Streaks count the run he is on now, not the best one.
+  function progress(a, st) {
+    const have = a.metric in st.now ? st.now[a.metric] : st.have[a.metric] || 0;
+    const done = a.id in st.earned;
+    return { done, day: st.earned[a.id] || null, have, left: Math.max(0, a.at - have), share: done ? 1 : Math.min(1, have / a.at) };
+  }
+
+  const BESTS = new Set(["set", "day", "week", "month", "setsDay", "tens", "twenties", "rising"]);
+  function progressText(a, st) {
+    const p = progress(a, st), f = n => n.toLocaleString("en-US").replace(/,/g, " ");
+    if (p.done) return "Done";
+    if (a.at === 1) return "Not yet";
+    if (a.metric === "total") return `${f(p.left)} to go`;
+    if (a.metric in st.now) return `${p.left} more ${p.left === 1 ? "day" : "days"}`;
+    return BESTS.has(a.metric) && p.have ? `best ${f(p.have)} of ${f(a.at)}` : `${f(p.have)} of ${f(a.at)}`;
   }
 
   // the next one of each kind, nearest first
   function nextUp(st) {
-    const out = [];
-    for (const kind of ["total", "streak", "set", "day"]) {
-      const m = MILESTONES.find(x => x.kind === kind && valueFor(kind, st, false) < x.at);
-      if (!m) continue;
-      const have = valueFor(kind, st, kind === "streak");
-      out.push({ ...m, have, left: m.at - have, share: Math.max(0, Math.min(1, have / m.at)) });
+    const seen = new Set(), out = [];
+    for (const a of A.ALL) {
+      if (a.id in st.earned || seen.has(a.metric)) continue;
+      seen.add(a.metric);
+      out.push({ ...a, ...progress(a, st), text: progressText(a, st) });
     }
     return out.sort((a, b) => b.share - a.share);
   }
 
-  // What a new set earned, biggest first: crossing fifty, a milestone, the minimum.
+  // earned ones, newest first; the hardest first within a day
+  function latest(st) {
+    const pos = new Map(A.ALL.map((a, i) => [a.id, i]));
+    return A.ALL.filter(a => a.id in st.earned).sort((a, b) =>
+      st.earned[b.id].localeCompare(st.earned[a.id]) || b.tier - a.tier || pos.get(b.id) - pos.get(a.id));
+  }
+
+  function rank(count) {
+    let i = 0;
+    while (i + 1 < A.RANKS.length && count >= A.RANKS[i + 1][0]) i++;
+    const next = A.RANKS[i + 1];
+    return { name: A.RANKS[i][1], next: next ? next[1] : null, left: next ? next[0] - count : 0 };
+  }
+
+  // What a new set earned, biggest first: crossing fifty, achievements, the minimum.
   function wins(before, after) {
     const out = [];
     if (before.today < GOAL && after.today >= GOAL) out.push({ kind: "goal", name: "Fifty today" });
-    const had = new Set(achieved(before));
-    const now = MILESTONES.filter(m => valueFor(m.kind, after, false) >= m.at && !had.has(m.id));
-    // only the top milestone of each kind (a 30 set also passes 25 and 20)
-    const byKind = {};
-    for (const m of now) if (!byKind[m.kind] || m.at > byKind[m.kind].at) byKind[m.kind] = m;
-    for (const m of Object.values(byKind)) {
-      if (m.id === "day-50" && out.length && out[0].kind === "goal") continue;
-      out.push({ kind: "milestone", name: m.name, id: m.id });
-    }
+    const fresh = A.ALL.filter(a => a.id in after.earned && !(a.id in before.earned));
+    fresh.sort((a, b) => b.tier - a.tier); // stable: list order within a tier
+    for (const a of fresh) out.push({ kind: "badge", name: a.name, id: a.id });
     if (before.today < MIN && after.today >= MIN) out.push({ kind: "min", name: "Minimum done" });
     return out;
   }
@@ -287,9 +417,9 @@
   }
 
   const api = {
-    MIN, GOAL, HEADING, EMPTY_NOTE, MILESTONES,
+    MIN, GOAL, HEADING, EMPTY_NOTE, ACHIEVEMENTS: A.ALL, GROUPS: A.GROUPS, TIERS: A.TIERS,
     parseLog, addToLog, removeSet, applyOps, queueUndo, hasLog,
-    ymd, hm, shift, fromYmd, stats, week, grid, shader, achieved, nextUp, wins, status, streakAt,
+    ymd, hm, shift, fromYmd, stats, week, grid, shader, progress, progressText, nextUp, latest, rank, wins, status, streakAt,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.FiftyLogic = api;
