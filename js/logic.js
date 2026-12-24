@@ -61,7 +61,8 @@
     return at.length === 4 ? "0" + at : at;
   }
 
-  function addToLog(text, day, n, at) {
+  // late: a set added afterwards. It goes in time order; a normal one goes last, where Undo looks.
+  function addToLog(text, day, n, at, late) {
     const { lines, sep } = splitLines(text);
     const b = logBounds(lines);
     if (!b) throw new Error(`No "${HEADING}" heading in the note`);
@@ -74,7 +75,9 @@
       let rest = m[3].replace(/^ so far/, "");
       const close = rest.indexOf(")");
       if (rest.trimStart().startsWith("(") && close >= 0) {
-        rest = rest.slice(0, close) + `, ${set}` + rest.slice(close);
+        const later = late && [...rest.slice(0, close).matchAll(SET)].find(s => pad(s[2]) > at);
+        rest = later ? rest.slice(0, later.index) + `${set}, ` + rest.slice(later.index)
+          : rest.slice(0, close) + `, ${set}` + rest.slice(close);
       } else {
         rest = ` (${set})` + rest;
       }
@@ -126,12 +129,12 @@
     return text;
   }
 
-  // ops: [{op: "add" | "undo", day, n, at}], oldest first
+  // ops: [{op: "add" | "undo", day, n, at, late?}], oldest first
   function applyOps(text, ops) {
     let t = text;
     if (ops.length && !hasLog(t)) t = (t && !t.endsWith("\n") ? t + "\n\n" : t) + EMPTY_NOTE;
     for (const o of ops) {
-      t = o.op === "undo" ? removeSet(t, o.day, o.n, o.at) : addToLog(t, o.day, o.n, o.at);
+      t = o.op === "undo" ? removeSet(t, o.day, o.n, o.at) : addToLog(t, o.day, o.n, o.at, o.late);
     }
     return t;
   }

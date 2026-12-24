@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   const L = window.FiftyLogic;
-  const VERSION = "1.5.0";
+  const VERSION = "1.6.0";
   const REPO = "jaderiley/Obsidian_Neural_Network";
   const BRANCH = "main";
   const NOTE = "Areas/Health & Fitness.md";
@@ -206,19 +206,20 @@
   function newId() { return `${Date.now().toString(36)}-${(opSeq++).toString(36)}-${Math.random().toString(36).slice(2, 6)}`; }
 
   // ---------- adding and undoing ----------
-  function addSet(n) {
+  // day and at are only given for a set he is adding later
+  function addSet(n, day, at) {
     n = Math.round(Number(n));
     if (!(n >= 1 && n <= 500)) return;
     const before = currentStats();
     const d = now();
-    S.ops.push({ id: newId(), op: "add", day: L.ymd(d), n, at: L.hm(d) });
+    S.ops.push({ id: newId(), op: "add", day: day || L.ymd(d), n, at: at || L.hm(d), late: !!day });
     saveState();
-    store.set("lastN", n);
+    if (!day) store.set("lastN", n);
     const after = currentStats();
     render({ popFrom: before.today });
     const wins = L.wins(before, after);
     if (wins.length) celebrate(wins, after);
-    else toast(`+${n} saved`);
+    else toast(day ? `+${n} saved for ${niceDay(day)} at ${at}` : `+${n} saved`);
     syncSoon();
   }
   function lastSetToday() {
@@ -227,8 +228,9 @@
   }
   function undoLast() {
     const last = lastSetToday();
-    if (!last) return;
-    const day = L.ymd(now());
+    if (last) takeOff(L.ymd(now()), last);
+  }
+  function takeOff(day, last) {
     // a set that hasn't left the phone (and isn't being sent right now) just comes off the queue
     let idx = -1;
     for (let i = S.ops.length - 1; i >= 0; i--) {
@@ -253,6 +255,7 @@
     const st = L.stats(log, d);
     renderHero(st, opts.popFrom);
     renderSets(st);
+    renderLate(log);
     renderWeek(log, d);
     renderNext(st);
     renderLatest(st);
@@ -341,6 +344,43 @@
       $("undo-label").textContent = `Undo ${last.n}`;
       $("undo").setAttribute("aria-label", `Undo the last set, ${last.n} at ${last.at}`);
     }
+  }
+
+  // ---------- add an earlier set ----------
+  // the picked set, or why it can't be added yet
+  function lateValue() {
+    const n = Math.round(Number($("late-n").value)), day = $("late-day").value, at = $("late-at").value.slice(0, 5);
+    const d = now(), today = L.ymd(d);
+    if (!(n >= 1 && n <= 500)) return { why: "Type how many" };
+    if (!day) return { why: "Pick a day" };
+    if (!at) return { why: "Pick a time" };
+    if (day > today || (day === today && at > L.hm(d))) return { why: "That's still to come" };
+    return { n, day, at };
+  }
+  function paintLate() {
+    const v = lateValue();
+    $("late-add").disabled = !!v.why;
+    $("late-add").textContent = v.why || `Add ${v.n} ${niceDay(v.day)} at ${v.at}`;
+  }
+  function renderLate(log) {
+    const today = L.ymd(now());
+    $("late-day").max = today;
+    const day = $("late-day").value;
+    const got = (day && log[day]) || { total: 0, sets: [] };
+    const name = day ? niceDay(day) : "";
+    $("late-head").textContent = day ? `${name[0].toUpperCase()}${name.slice(1)}: ${got.total || "nothing"} logged` : "";
+    const ul = $("late-sets");
+    ul.textContent = "";
+    got.sets.forEach(s => {
+      const li = el("li", "", `${s.n} at ${s.at}`);
+      const b = el("button", "text-btn", "Remove");
+      b.type = "button";
+      b.setAttribute("aria-label", `Remove ${s.n} at ${s.at}, ${name}`);
+      b.addEventListener("click", () => takeOff(day, s));
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+    paintLate();
   }
 
   function renderWeek(log, d) {
@@ -755,6 +795,21 @@
     });
     $("undo").addEventListener("click", undoLast);
 
+    // add an earlier set: starts on yesterday, the day he is most likely to have missed
+    $("late-n").value = store.get("lastN", 10);
+    $("late-day").value = L.ymd(L.shift(now(), -1));
+    ["late-n", "late-at"].forEach(id => $(id).addEventListener("input", paintLate));
+    $("late-n").addEventListener("focus", () => $("late-n").select());
+    $("late-day").addEventListener("input", () => renderLate(L.parseLog(shown())));
+    $("late-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const v = lateValue();
+      if (v.why) { toast(v.why); return; }
+      document.activeElement.blur();
+      $("late-at").value = ""; // the next one needs its own time, and a double tap can't add it twice
+      addSet(v.n, v.day, v.at);
+    });
+
     $("party").addEventListener("click", closeParty);
 
     // achievements
@@ -810,7 +865,7 @@
       let reloaded = false;
       const hadController = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (!hadController || reloaded || !$("setup").hidden || document.activeElement === $("log-n")) return;
+        if (!hadController || reloaded || !$("setup").hidden || document.activeElement.tagName === "INPUT" || $("late-at").value) return;
         reloaded = true;
         location.reload();
       });

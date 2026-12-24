@@ -111,6 +111,18 @@
     </div>
   </section>
 
+  <section class="block" aria-labelledby="late-h">
+    <h2 id="late-h">Add an earlier set</h2>
+    <form class="late" id="late-form" novalidate>
+      <label class="late-f"><span>Push-ups</span><input id="late-n" type="number" inputmode="numeric" min="1" max="500" enterkeyhint="done"></label>
+      <label class="late-f"><span>Day</span><input id="late-day" type="date"></label>
+      <label class="late-f"><span>Time</span><input id="late-at" type="time"></label>
+      <button class="btn volt" type="submit" id="late-add" disabled>Add</button>
+    </form>
+    <p class="late-head" id="late-head"></p>
+    <ul class="late-sets" id="late-sets"></ul>
+  </section>
+
   <section class="block" aria-labelledby="week-h">
     <h2 id="week-h">Last 7 days</h2>
     <div class="week" id="week"></div>

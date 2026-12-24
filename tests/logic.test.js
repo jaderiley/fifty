@@ -35,6 +35,14 @@ const a = L.addToLog(sample, "2026-12-19", 4, "21:00");
 ok(a.includes("- 2026-12-19: 40 (20 at 11:00, 12 at 11:00, 4 more late evening, 4 at 21:00), first day, past the 20 minimum"), "append");
 eq(a.split("\n").length, sample.split("\n").length, "same line count");
 
+// a set added late goes in time order, and comes off again cleanly
+const lateA = L.addToLog(sample, "2026-12-20", 5, "21:00", true);
+ok(lateA.includes("- 2026-12-20: 27 (16 at 09:58, 5 at 21:00, 6 at 22:38), past the 20 minimum"), "late set between");
+eq(L.removeSet(lateA, "2026-12-20", 5, "21:00"), sample, "late set removed");
+const lateB = L.addToLog(sample, "2026-12-20", 5, "07:00", true);
+ok(lateB.includes("27 (5 at 07:00, 16 at 09:58, 6 at 22:38)"), "late set first");
+eq(L.removeSet(lateB, "2026-12-20", 5, "07:00"), sample, "first set removed");
+
 // new day goes under the last one
 const b = L.addToLog(sample, "2026-12-21", 10, "07:05");
 const bl = b.split("\n");

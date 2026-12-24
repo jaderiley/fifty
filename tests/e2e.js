@@ -270,6 +270,37 @@ async function shot(page, name, full) {
     await until(page, () => window.__fifty.state.ops.length === 0, "sent after key fixed");
     ok(gh.text.includes("- 2026-12-20: 54 ("), "54 in note");
 
+    // ===== 9a. add an earlier set =====
+    eq(await page.inputValue("#late-day"), "2026-12-19", "starts on yesterday");
+    ok(await page.locator("#late-add").isDisabled(), "needs a time first");
+    eq(await text(page, "#late-add"), "Pick a time", "says what is missing");
+    await page.fill("#late-n", "7"); await page.fill("#late-at", "19:30");
+    eq(await text(page, "#late-add"), "Add 7 yesterday at 19:30", "button spells it out");
+    await page.locator("#late-form").scrollIntoViewIfNeeded();
+    await shot(page, "09a-late");
+    await page.click("#late-add");
+    if (await page.locator("#party").isVisible()) await page.click("#party");
+    await until(page, () => window.__fifty.state.ops.length === 0, "late set sent");
+    ok(gh.text.includes("- 2026-12-19: 47 (20 at 11:00, 12 at 11:00, 4 more late evening, 7 at 19:30)"), "late set in note:\n" + gh.text);
+    eq(await text(page, "#today-n"), "54", "today unchanged");
+    eq(await page.inputValue("#late-at"), "", "time cleared");
+    eq(await page.locator("#late-sets li").count(), 3, "that day's sets listed");
+    await page.click("#late-sets li:last-child button");
+    await until(page, () => window.__fifty.state.ops.length === 0, "removal sent");
+    ok(gh.text.includes("- 2026-12-19: 40 (20 at 11:00, 12 at 11:00, 4 more late evening)"), "late set removed");
+    await page.fill("#late-day", "2026-12-17"); await page.fill("#late-at", "21:00");
+    eq(await text(page, "#late-head"), "Thu 17 Dec: nothing logged", "empty day");
+    await page.click("#late-add");
+    if (await page.locator("#party").isVisible()) await page.click("#party");
+    await until(page, () => window.__fifty.state.ops.length === 0, "new day sent");
+    ok(gh.text.includes("- 2026-12-17: 7 (7 at 21:00)\n- 2026-12-19:"), "missed day in date order");
+    await page.click("#late-sets li button");
+    await until(page, () => window.__fifty.state.ops.length === 0, "new day removed");
+    ok(!gh.text.includes("2026-12-17"), "empty day line gone");
+    await page.fill("#late-day", "2026-12-20"); await page.fill("#late-at", "23:59");
+    ok(await page.locator("#late-add").isDisabled(), "a time still to come can't be added");
+    await page.fill("#late-at", "");
+
     // ===== 9b. the achievements page =====
     const total = await page.evaluate(() => FiftyLogic.ACHIEVEMENTS.length);
     await page.evaluate(() => window.scrollTo(0, 500));
@@ -387,7 +418,7 @@ async function shot(page, name, full) {
       await page.fill("#key-input", KEY); await page.click("#key-save"); await page.click("#found-go");
       const over = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
       ok(!over, `no sideways scroll at ${w}px`);
-      const clipped = await page.evaluate(() => [...document.querySelectorAll(".chip,.btn,.count-n,.status")].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map(e => e.id || e.className));
+      const clipped = await page.evaluate(() => [...document.querySelectorAll(".chip,.btn,.count-n,.status,.late-f input")].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map(e => e.id || e.className));
       eq(clipped, [], `nothing clipped at ${w}px`);
       const g = await page.evaluate(() => {
         const at = e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; };
