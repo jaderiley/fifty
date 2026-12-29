@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   const L = window.FiftyLogic;
-  const VERSION = "1.6.0";
+  const VERSION = "1.6.1";
   const REPO = "jaderiley/Obsidian_Neural_Network";
   const BRANCH = "main";
   const NOTE = "Areas/Health & Fitness.md";

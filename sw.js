@@ -1,6 +1,6 @@
 // Fifty service worker: keeps the app itself working with no signal.
 // Bump VERSION on every change, or phones keep the old copy.
-const VERSION = "fifty-1.6.0";
+const VERSION = "fifty-1.6.1";
 const SHELL = [
   "./",
   "index.html",
@@ -25,7 +25,7 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith("fifty-") && k !== VERSION).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
